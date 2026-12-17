@@ -27,17 +27,17 @@ TE-15, led by COMS, deliverables D7.2 and D7.5).
 5. The user opens the service's page on enertef.eu to take it further.
 
 A transmission system operator asks for a grid stability assessment
-service and gets one recommendation, with the reason it fits and links to
-its service page, repository and README:
+service and gets the best match and a related service, each with the
+reason it fits and links to its service page, repository and README:
 
-![A TSO's question answered with the Dynamic AI-Enhanced Transmission Grid Stability Assessment service](docs/figures/261204-consultation-screenshot.png)
+![A TSO's question answered with the Dynamic AI-Enhanced Transmission Grid Stability Assessment service and the Real-Time Power Management for TSO-DSO Operations service](docs/figures/261217-recommendation-screenshot.png)
 
 A follow-up about the service's results returns figures from deliverable
 D5.2, each with its caption, section link and CC BY 4.0 credit line:
 
 <p>
-  <img src="docs/figures/261204-consultation-report_part1.png" width="49%" alt="Follow-up question about performance charts, answered with Figure 17 from D5.2">
-  <img src="docs/figures/261204-consultation-report_part2.png" width="49%" alt="Figures 18 and 19 from D5.2 with their captions and CC BY 4.0 credit lines">
+  <img src="docs/figures/261217-recommendation-report_part1.png" width="49%" alt="Follow-up question about performance charts, answered with Figures 17, 18 and 19 from D5.2">
+  <img src="docs/figures/261217-recommendation-report_part2.png" width="49%" alt="Figures 17, 18 and 19 from D5.2 with their captions and CC BY 4.0 credit lines">
 </p>
 
 ### Task 7.4 and what this prototype covers
