@@ -52,7 +52,7 @@ class LLMProvider(Protocol):
 |---------|---------|---------|--------|
 | `llm_provider` | `LLM_PROVIDER` | `"stub"` | Which provider the factory returns |
 | `llamacpp_base_url` | `LLAMACPP_BASE_URL` | `http://localhost:8080/v1` | llama.cpp server, used when provider is `"llamacpp"` |
-| `llamacpp_model` | `LLAMACPP_MODEL` | `unsloth/Qwen3.6-35B-A3B:Q4_K_XL` | Model the llama.cpp router should serve |
+| `llamacpp_model` | `LLAMACPP_MODEL` | `gemma-4-26b-a4b-it-qat-q4xl` | Model the llama.cpp router should serve |
 
 ```bash
 # A real model (the production compose sets llamacpp)
@@ -111,9 +111,14 @@ network, OpenAI-compatible REST API over httpx. No credentials.
   request's `model` field on demand. `GET /v1/models` lists them. Picking an
   unloaded model can evict another one, and the first request may be slow
   (the provider uses a 120 s timeout).
-- Default model: `unsloth/Qwen3.6-35B-A3B:Q4_K_XL`, chosen over Gemma 4
-  26B for fewer wrong services and fewer agent fallbacks, at a longer
-  response time; results in [retrieval.md](retrieval.md#evaluation).
+- Default model: `gemma-4-26b-a4b-it-qat-q4xl`, the name the server
+  lists for Gemma 4 26B-A4B (QAT, `UD-Q4_K_XL` from
+  `unsloth/gemma-4-26B-A4B-it-qat-GGUF`). It replaced Qwen3.6 35B-A3B on
+  2026-12-17, when the server stopped serving that model. Qwen3.6 had been
+  chosen over Gemma 4 26B for fewer wrong services and fewer agent
+  fallbacks, at a longer response time. The results in
+  [retrieval.md](retrieval.md#evaluation) are still Qwen3.6's; Gemma 4 26B
+  has not been run on the full evaluation set since.
 
 The provider always sends `chat_template_kwargs: {"enable_thinking": false}`.
 Qwen3-family models think by default and, with the 128-token extraction budget,

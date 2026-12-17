@@ -249,9 +249,9 @@ through `get_service` or `get_readme`.
   hidden behind a fallback that would fail the same way.
 - **Logs:** `agent_step` (tool, result count) and `agent_done` (steps,
   recommendations, milliseconds); never prompts or replies.
-- **Cost:** on the evaluation set (Qwen3.6 35B-A3B) p50 about 8 s and p95
-  about 20 s per turn, against 3.5 s and 6.4 s for the pipeline
-  ([retrieval.md](retrieval.md#evaluation)).
+- **Cost:** on the evaluation set (Qwen3.6 35B-A3B, the earlier default
+  model) p50 about 8 s and p95 about 20 s per turn, against 3.5 s and
+  6.4 s for the pipeline ([retrieval.md](retrieval.md#evaluation)).
 
 ## Graceful degradation
 
