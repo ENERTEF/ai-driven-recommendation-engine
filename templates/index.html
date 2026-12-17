@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EnerTEF AI Consultation</title>
+  <title>EnerTEF AI-driven Recommendation Engine</title>
   <style>
     /*
      * ─── BRAND TOKEN VARIABLES ──────────────────────────────────────────────────
@@ -491,7 +491,8 @@
 
     /* ── RESPONSIVE ─────────────────────────────────────────────────────────── */
     @media (max-width: 540px) {
-      .site-header { padding: var(--space-sm) var(--space-md); }
+      .site-header { padding: var(--space-sm) var(--space-md); flex-wrap: wrap; }
+      .brand-text { flex: 1 1 12rem; }  /* the button wraps below rather than off-screen */
       .main-content { padding: var(--space-md) var(--space-sm); }
       form#chat-form { flex-wrap: wrap; }
       input[type="text"] { flex-basis: 100%; }
@@ -505,7 +506,7 @@
   <header class="site-header">
     <img class="logo" src="/static/enertef-logo.png" alt="EnerTEF logo">
     <div class="brand-text">
-      <h1>EnerTEF AI Consultation</h1>
+      <h1>EnerTEF AI-driven Recommendation Engine</h1>
       <p>Find the EnerTEF AI services that fit your needs</p>
       <p class="notice"><strong>Prototype.</strong> Answers are written by an AI model and can be wrong: check the service page and the cited source. Messages are processed by the project's language model and are not stored.</p>
     </div>

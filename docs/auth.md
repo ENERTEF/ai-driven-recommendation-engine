@@ -1,4 +1,4 @@
-# EnerTEF AI Consultation — Auth Model
+# EnerTEF AI-driven Recommendation Engine — Auth Model
 
 ## Overview
 

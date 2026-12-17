@@ -23,7 +23,7 @@ async def lifespan(application: FastAPI) -> AsyncGenerator[None, None]:
 
 
 app = FastAPI(
-    title="EnerTEF AI Consultation",
+    title="EnerTEF AI-driven Recommendation Engine",
     version="0.1.0",
     description="AI-driven service recommendation for the EnerTEF ecosystem.",
     lifespan=lifespan,

@@ -1,4 +1,4 @@
-# EnerTEF AI Consultation — Retrieval Layer
+# EnerTEF AI-driven Recommendation Engine — Retrieval Layer
 
 Hybrid search: Postgres full-text ranking plus dense embeddings
 (embeddinggemma-2), with node and capability boosts and a relevance gate that
