@@ -86,7 +86,7 @@ services:
 
       LLM_PROVIDER: ${LLM_PROVIDER:-llamacpp}
       LLAMACPP_BASE_URL: ${LLAMACPP_BASE_URL:?set LLAMACPP_BASE_URL in .env.production}
-      LLAMACPP_MODEL: ${LLAMACPP_MODEL:-unsloth/Qwen3.6-35B-A3B:Q4_K_XL}
+      LLAMACPP_MODEL: ${LLAMACPP_MODEL:-gemma-4-26b-a4b-it-qat-q4xl}
 
       AUTH_MODE: keycloak
       KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER:?set KEYCLOAK_ISSUER in .env.production}

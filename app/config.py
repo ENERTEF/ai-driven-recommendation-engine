@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     llm_provider: str = "stub"
     # Self-hosted llama.cpp server. Used when llm_provider="llamacpp".
     llamacpp_base_url: str = "http://localhost:8080/v1"  # llama-server's default port; set your server's URL
-    llamacpp_model: str = "unsloth/Qwen3.6-35B-A3B:Q4_K_XL"
+    llamacpp_model: str = "gemma-4-26b-a4b-it-qat-q4xl"
 
     # Dense (embedding) search, combined with full-text into hybrid retrieval.
     # Empty URL = off: full-text + facets only, deterministic (CI default).

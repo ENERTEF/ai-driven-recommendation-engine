@@ -235,9 +235,9 @@ answered; each is printed as a `FALLBACK` line with the reason) and `steps` (too
 `coverage`: the share of published services that appear in at least one top 5. Run it before and after any change to ranking,
 prompts, thresholds, or models.
 
-Results on 2026-12-04 with the default model, Qwen3.6 35B-A3B (Q4), with
-document passages and figures (65 services, all 99 cases; ranges over 2
-runs per mode, since LLM runs vary by several cases):
+Results on 2026-12-04 with Qwen3.6 35B-A3B (Q4), the default model at
+the time, with document passages and figures (65 services, all 99 cases;
+ranges over 2 runs per mode, since LLM runs vary by several cases):
 
 | Mode | hit@5 | precision@3 | ndcg@5 | wrong | abstain | answered | p50 / p95 s | coverage | fallback |
 |---|---|---|---|---|---|---|---|---|---|

@@ -112,7 +112,7 @@ searchable after a moderator publishes them. Project rules and invariants are in
 
 **Stack:** Python 3.12, FastAPI, PostgreSQL (SQLAlchemy 2.1 + psycopg 3,
 Alembic), Keycloak JWT auth, pluggable LLM provider (a stub for tests, or a
-self-hosted llama.cpp server, by default with Qwen3.6 35B-A3B),
+self-hosted llama.cpp server, by default with Gemma 4 26B-A4B),
 embeddinggemma-2 embeddings on a CPU llama.cpp container.
 
 ## Quickstart
