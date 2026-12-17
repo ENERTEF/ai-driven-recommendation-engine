@@ -27,7 +27,7 @@ TE-15, led by COMS, deliverables D7.2 and D7.5).
 5. The user opens the service's page on enertef.eu to take it further.
 
 A transmission system operator asks for a grid stability assessment
-service and gets the best match and a related service, each with the
+service and gets two matching services, each with the
 reason it fits and links to its service page, repository and README:
 
 ![A TSO's question answered with the Dynamic AI-Enhanced Transmission Grid Stability Assessment service and the Real-Time Power Management for TSO-DSO Operations service](docs/figures/261217-recommendation-screenshot.png)
