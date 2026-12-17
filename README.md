@@ -1,8 +1,8 @@
-# EnerTEF AI Consultation
+# EnerTEF AI-driven Recommendation Engine
 
-EnerTEF AI Consultation is a chat that helps SMEs, startups and other
-energy stakeholders find the services in the [EnerTEF](https://enertef.eu)
-AI services catalogue that fit their needs. Users describe their
+EnerTEF AI-driven Recommendation Engine is a chat that helps SMEs,
+startups and other energy stakeholders find the services in the
+[EnerTEF](https://enertef.eu) AI services catalogue that fit their needs. Users describe their
 organisation, goals and the problem they want to solve; the recommendation
 engine suggests catalogue services, explains why each one fits, and cites
 the project documents behind its answer. This repository holds the backend and its thin

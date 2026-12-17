@@ -1,4 +1,4 @@
-# EnerTEF AI Consultation — Data Model
+# EnerTEF AI-driven Recommendation Engine — Data Model
 
 The schema as implemented by the Alembic migrations in `alembic/versions/`
 (0001–0011). It is updated with every migration; where this sketch and a

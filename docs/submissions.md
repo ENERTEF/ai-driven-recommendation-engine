@@ -1,4 +1,4 @@
-# EnerTEF AI Consultation — Submissions and Moderation Quarantine
+# EnerTEF AI-driven Recommendation Engine — Submissions and Moderation Quarantine
 
 ## Overview
 

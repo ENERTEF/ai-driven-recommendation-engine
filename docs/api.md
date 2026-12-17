@@ -1,4 +1,4 @@
-# EnerTEF AI Consultation — Chat API
+# EnerTEF AI-driven Recommendation Engine — Chat API
 
 ## Overview
 

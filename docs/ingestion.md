@@ -1,4 +1,4 @@
-# EnerTEF AI Consultation — Catalogue Ingestion
+# EnerTEF AI-driven Recommendation Engine — Catalogue Ingestion
 
 ## Overview
 

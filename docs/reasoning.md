@@ -1,4 +1,4 @@
-# EnerTEF AI Consultation — Reasoning Layer
+# EnerTEF AI-driven Recommendation Engine — Reasoning Layer
 
 ## Interface
 

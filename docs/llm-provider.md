@@ -1,4 +1,4 @@
-# EnerTEF AI Consultation — LLM Provider Abstraction
+# EnerTEF AI-driven Recommendation Engine — LLM Provider Abstraction
 
 ## Interface
 

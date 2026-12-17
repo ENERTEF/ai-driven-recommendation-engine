@@ -1,4 +1,4 @@
-# AGENTS.md — EnerTEF AI Consultation
+# AGENTS.md — EnerTEF AI-driven Recommendation Engine
 
 This file is the project constitution. Read it fully before any task. It is
 operational law, not a suggestion. If a work order conflicts with this file,
