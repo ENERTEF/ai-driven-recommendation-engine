@@ -56,8 +56,8 @@ Create the secret from the same file as the VM deployment. Its optional
 values override the defaults in `deploy/k8s/base/kustomization.yaml`:
 
 ```bash
-microk8s kubectl create namespace enertef
-microk8s kubectl -n enertef create secret generic recommender-env --from-env-file=.env.production
+microk8s kubectl create namespace enertef-services
+microk8s kubectl -n enertef-services create secret generic recommender-env --from-env-file=.env.production
 ```
 
 The namespace is created once, outside the manifests, so that deleting
@@ -69,7 +69,7 @@ tag, the host, the TLS setting and the namespace Traefik runs in:
 # deploy/k8s/local/kustomization.yaml
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-namespace: enertef
+namespace: enertef-services
 resources:
   - ../base
 images:
@@ -101,8 +101,8 @@ unreachable through Traefik.
 
 ```bash
 microk8s kubectl apply -k deploy/k8s/local
-microk8s kubectl -n enertef get pods
-microk8s kubectl -n enertef logs deploy/recommender-app -c migrate
+microk8s kubectl -n enertef-services get pods
+microk8s kubectl -n enertef-services logs deploy/recommender-app -c migrate
 ```
 
 To deploy a new version or catalogue, build and load the image under a new
@@ -116,8 +116,8 @@ the checkout (see [deployment.md](deployment.md#documents-and-agent-mode)),
 through port forwards to the database and the embedding service:
 
 ```bash
-microk8s kubectl -n enertef port-forward svc/recommender-db 5432 &
-microk8s kubectl -n enertef port-forward svc/recommender-embed 8080 &
+microk8s kubectl -n enertef-services port-forward svc/recommender-db 5432 &
+microk8s kubectl -n enertef-services port-forward svc/recommender-embed 8080 &
 export DATABASE_URL=postgresql://enertef:<password>@localhost:5432/enertef
 export EMBEDDING_BASE_URL=http://localhost:8080/v1
 python -m app.load corpus            # writes new and changed documents unpublished, prints the diff
@@ -126,8 +126,8 @@ python -m app.load corpus --approve  # after reviewing it: the app may use them
 
 ## Operations
 
-- **Logs:** `microk8s kubectl -n enertef logs -f deploy/recommender-app`.
-- **Backup:** `microk8s kubectl -n enertef exec recommender-db-0 -- pg_dump -U enertef enertef > enertef-$(date +%F).sql`.
+- **Logs:** `microk8s kubectl -n enertef-services logs -f deploy/recommender-app`.
+- **Backup:** `microk8s kubectl -n enertef-services exec recommender-db-0 -- pg_dump -U enertef enertef > enertef-$(date +%F).sql`.
   Restore into the same image (`pgvector/pgvector:pg16-trixie`).
 - **Timeouts:** an agent turn can take 20 s or more. Traefik does not time
   out waiting for a response by default; if your installation sets
