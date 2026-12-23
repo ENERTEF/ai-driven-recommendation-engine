@@ -1,0 +1,108 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: recommender-app
+  labels: { app.kubernetes.io/name: recommender, app.kubernetes.io/component: app }
+spec:
+  # One process: rate-limit counters are per process, so a second replica would double the limits.
+  replicas: 1
+  # Recreate, so two pods never run migrations at the same time.
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: recommender, app.kubernetes.io/component: app }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: recommender, app.kubernetes.io/component: app }
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000 # appuser in the image
+        runAsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      initContainers:
+        # The ingest does not fail without embeddings, it skips them: wait until embed is healthy.
+        - name: wait-for-embed
+          image: recommender-app
+          command:
+            - python
+            - -c
+            - |
+              import time, urllib.request
+              while True:
+                  try:
+                      urllib.request.urlopen("http://recommender-embed:8080/health", timeout=5)
+                      break
+                  except Exception:
+                      time.sleep(5)
+          securityContext: &container-security
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts: &tmp-mount
+            - { name: tmp, mountPath: /tmp }
+        # Schema migrations, then catalogue ingest, before the app starts: a failed migration never
+        # serves traffic. Until db is ready this fails and Kubernetes retries it.
+        - name: migrate
+          image: recommender-app
+          command: [sh, -c, alembic upgrade head && python -m app.ingest]
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: recommender-env, key: POSTGRES_PASSWORD } }
+            - name: DATABASE_URL
+              value: postgresql://enertef:$(POSTGRES_PASSWORD)@recommender-db:5432/enertef
+            - { name: EMBEDDING_BASE_URL, value: "http://recommender-embed:8080/v1" }
+          securityContext: *container-security
+          volumeMounts: *tmp-mount
+      containers:
+        - name: app
+          image: recommender-app
+          command: [uvicorn, app.main:app, --host, 0.0.0.0, --port, "8000", --proxy-headers]
+          ports:
+            - { name: http, containerPort: 8000 }
+          # Later sources win: the defaults, then the operator's values from the secret.
+          envFrom:
+            - configMapRef: { name: recommender-defaults }
+            - secretRef: { name: recommender-env }
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: recommender-env, key: POSTGRES_PASSWORD } }
+            - name: DATABASE_URL
+              value: postgresql://enertef:$(POSTGRES_PASSWORD)@recommender-db:5432/enertef
+            - { name: EMBEDDING_BASE_URL, value: "http://recommender-embed:8080/v1" }
+            - { name: ENV, value: production }
+            - { name: LOG_FORMAT, value: json }
+            - { name: AUTH_MODE, value: keycloak }
+            # Required: the pod does not start while one of these is missing from the secret.
+            - name: KEYCLOAK_ISSUER
+              valueFrom: { secretKeyRef: { name: recommender-env, key: KEYCLOAK_ISSUER } }
+            - name: KEYCLOAK_JWKS_URL
+              valueFrom: { secretKeyRef: { name: recommender-env, key: KEYCLOAK_JWKS_URL } }
+            - name: LLAMACPP_BASE_URL
+              valueFrom: { secretKeyRef: { name: recommender-env, key: LLAMACPP_BASE_URL } }
+            # Trust X-Forwarded-For from any peer: safe only because the NetworkPolicy lets
+            # nothing but the ingress controller reach this pod.
+            - { name: FORWARDED_ALLOW_IPS, value: "*" }
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 30
+            failureThreshold: 3
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 1Gi }
+          securityContext: *container-security
+          volumeMounts: *tmp-mount
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: recommender-app
+spec:
+  selector: { app.kubernetes.io/name: recommender, app.kubernetes.io/component: app }
+  ports:
+    - { name: http, port: 8000, targetPort: http }

@@ -1,0 +1,48 @@
+# Only the ingress controller reaches the app, and only the app reaches db and embed.
+# The app trusts X-Forwarded-For from its peers, so this policy is what keeps guests from
+# choosing their own rate-limit address. Enforced only where the network plugin supports it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: recommender-app
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: recommender, app.kubernetes.io/component: app }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        # The namespace Traefik runs in (kube-system on k3s): set it in your overlay.
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: traefik }
+      ports:
+        - { port: 8000 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: recommender-db
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: recommender, app.kubernetes.io/component: db }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: recommender, app.kubernetes.io/component: app }
+      ports:
+        - { port: 5432 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: recommender-embed
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: recommender, app.kubernetes.io/component: embed }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: recommender, app.kubernetes.io/component: app }
+      ports:
+        - { port: 8080 }

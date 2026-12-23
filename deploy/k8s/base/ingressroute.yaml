@@ -1,0 +1,51 @@
+# Traefik route: the app under /chat/ on the site's host. Set the host and TLS in your overlay
+# (docs/kubernetes.md). The page uses relative paths, so the prefix is stripped before the app.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: recommender-add-slash
+spec:
+  # Without the trailing slash the browser resolves the page's relative paths against the site root.
+  redirectRegex:
+    regex: ^(https?://[^/]+/chat)$
+    replacement: ${1}/
+    permanent: true
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: recommender-strip-prefix
+spec:
+  stripPrefix:
+    prefixes: [/chat]
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: recommender-headers
+spec:
+  # The app sets no security headers; the proxy adds them.
+  headers:
+    stsSeconds: 31536000
+    contentTypeNosniff: true
+    frameDeny: true
+    referrerPolicy: strict-origin-when-cross-origin
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: recommender
+spec:
+  entryPoints: [websecure]
+  routes:
+    - kind: Rule
+      match: Host(`recommender.example.eu`) && (Path(`/chat`) || PathPrefix(`/chat/`))
+      middlewares:
+        - name: recommender-add-slash
+        - name: recommender-strip-prefix
+        - name: recommender-headers
+      services:
+        - name: recommender-app
+          port: 8000
+  tls:
+    secretName: recommender-tls
