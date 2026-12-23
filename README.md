@@ -188,6 +188,7 @@ LLM smoke tests run only when `LLAMACPP_BASE_URL` is set.
 | Submissions and moderation | [docs/submissions.md](docs/submissions.md) |
 | Catalogue ingestion | [docs/ingestion.md](docs/ingestion.md) |
 | Deploying to a single VM | [docs/deployment.md](docs/deployment.md) |
+| Deploying to Kubernetes (Traefik) | [docs/kubernetes.md](docs/kubernetes.md) |
 
 ## Funding
 

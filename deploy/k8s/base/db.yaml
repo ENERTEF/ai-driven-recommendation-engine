@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: recommender-db
+  labels: { app.kubernetes.io/name: recommender, app.kubernetes.io/component: db }
+spec:
+  serviceName: recommender-db
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: recommender, app.kubernetes.io/component: db }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: recommender, app.kubernetes.io/component: db }
+    spec:
+      securityContext:
+        fsGroup: 999 # the postgres user in the image
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: postgres
+          # PostgreSQL 16 with pgvector, on Debian 13 like postgres:16 (same collation library)
+          image: pgvector/pgvector:pg16-trixie
+          ports:
+            - { name: postgres, containerPort: 5432 }
+          env:
+            - { name: POSTGRES_DB, value: enertef }
+            - { name: POSTGRES_USER, value: enertef }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: recommender-env, key: POSTGRES_PASSWORD } }
+            # A subdirectory: a fresh volume may hold lost+found, which initdb refuses.
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+          readinessProbe:
+            exec: { command: [pg_isready, -U, enertef, -d, enertef] }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 1Gi }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests: { storage: 5Gi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: recommender-db
+spec:
+  selector: { app.kubernetes.io/name: recommender, app.kubernetes.io/component: db }
+  ports:
+    - { name: postgres, port: 5432, targetPort: postgres }

@@ -1,0 +1,81 @@
+# Embeddings for hybrid search: embeddinggemma-2 on CPU, model cached on a volume.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: recommender-models
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: { storage: 2Gi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: recommender-embed
+  labels: { app.kubernetes.io/name: recommender, app.kubernetes.io/component: embed }
+spec:
+  replicas: 1
+  strategy: { type: Recreate } # the model volume is ReadWriteOnce
+  selector:
+    matchLabels: { app.kubernetes.io/name: recommender, app.kubernetes.io/component: embed }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: recommender, app.kubernetes.io/component: embed }
+    spec:
+      securityContext:
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: llama
+          image: ghcr.io/ggml-org/llama.cpp:server-b12464
+          args:
+            - -hf
+            - ggml-org/embeddinggemma-2-GGUF:Q8_0
+            - --no-mmproj
+            - --embeddings
+            - --pooling
+            - mean
+            - --alias
+            - embeddinggemma-2
+            - --ctx-size
+            - "2048"
+            - --batch-size
+            - "2048"
+            - --ubatch-size
+            - "2048"
+            - --parallel
+            - "1"
+            - --host
+            - 0.0.0.0
+            - --port
+            - "8080"
+          env:
+            - { name: LLAMA_CACHE, value: /models }
+          ports:
+            - { name: http, containerPort: 8080 }
+          # The first start downloads the model (~310 MB) from Hugging Face: allow up to 30 minutes.
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+            failureThreshold: 180
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 500m, memory: 512Mi }
+            limits: { memory: 2Gi }
+          securityContext:
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - { name: models, mountPath: /models }
+      volumes:
+        - name: models
+          persistentVolumeClaim: { claimName: recommender-models }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: recommender-embed
+spec:
+  selector: { app.kubernetes.io/name: recommender, app.kubernetes.io/component: embed }
+  ports:
+    - { name: http, port: 8080, targetPort: http }

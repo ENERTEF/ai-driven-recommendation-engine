@@ -16,6 +16,8 @@ venv/
 
 # Local compose overrides (host ports, internal URLs) — never commit
 docker-compose.override.yml
+# Kubernetes overlay with the real host, image tag and TLS — never commit
+deploy/k8s/local/
 
 # Saved source pages and documents for catalogue sync (third-party content)
 corpus/

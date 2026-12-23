@@ -1,0 +1,27 @@
+# Base manifests for Kubernetes with Traefik. Deploy through an overlay that sets the image tag,
+# host, TLS and Traefik's namespace: see docs/kubernetes.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - db.yaml
+  - embed.yaml
+  - app.yaml
+  - ingressroute.yaml
+  - networkpolicy.yaml
+images:
+  - name: recommender-app
+    newName: ghcr.io/enertef/ai-driven-recommendation-engine
+    newTag: latest
+configMapGenerator:
+  # The defaults of docker-compose.prod.yml. Override any of them in the recommender-env secret.
+  - name: recommender-defaults
+    literals:
+      - LLM_PROVIDER=llamacpp
+      - LLAMACPP_MODEL=gemma-4-26b-a4b-it-qat-q4xl
+      - KEYCLOAK_AUDIENCE=enertef-recommender
+      - MODERATOR_ROLE=enertef-moderator
+      - ANONYMOUS_LLM=true
+      - REASONING_MODE=agent
+      - RATE_LIMIT_CHAT_PER_MINUTE=20
+      - RATE_LIMIT_SUBMISSIONS_PER_HOUR=10
+      - RATE_LIMIT_PROFILE_WRITES_PER_HOUR=30

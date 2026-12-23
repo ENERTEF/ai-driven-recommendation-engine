@@ -4,6 +4,7 @@
 CPU embedding server, a one-shot migration step, and one app process. A
 reverse proxy on the same host terminates TLS and forwards to the app on
 loopback. This is a prototype deployment, not a high-availability setup.
+For a Kubernetes cluster, see [kubernetes.md](kubernetes.md).
 
 ```
 internet ──HTTPS──▶ reverse proxy (host) ──HTTP──▶ 127.0.0.1:8000 app ──▶ db, embed
