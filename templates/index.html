@@ -49,8 +49,8 @@
       --font-size-lg:    1.05rem;
 
       /* Brand asset URLs — served locally via FastAPI StaticFiles at /static */
-      --logo-url:    url('/static/enertef-logo.png');
-      --eu-flag-url: url('/static/eu-flag3.png');
+      --logo-url:    url('static/enertef-logo.png');
+      --eu-flag-url: url('static/eu-flag3.png');
 
       --radius-sm: 4px;
       --radius-md: 8px;
@@ -504,7 +504,7 @@
 <body>
 
   <header class="site-header">
-    <img class="logo" src="/static/enertef-logo.png" alt="EnerTEF logo">
+    <img class="logo" src="static/enertef-logo.png" alt="EnerTEF logo">
     <div class="brand-text">
       <h1>EnerTEF AI-driven Recommendation Engine</h1>
       <p>Find the EnerTEF AI services that fit your needs</p>
@@ -535,7 +535,7 @@
   </main>
 
   <footer class="site-footer">
-    <img class="eu-flag" src="/static/eu-flag3.png" alt="Co-funded by the European Union">
+    <img class="eu-flag" src="static/eu-flag3.png" alt="Co-funded by the European Union">
     <p>Co-funded by the European Union under Grant Agreement No&nbsp;101172887.
        Views and opinions expressed are those of the author(s) only and do not
        necessarily reflect those of the European Union.</p>
@@ -749,7 +749,7 @@
       btn.disabled = newBtn.disabled = regenBtn.disabled = true;
 
       try {
-        const resp = await fetch('/api/chat', {
+        const resp = await fetch('api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ message: sent, history, focus: [...focus.keys()] }),
@@ -838,7 +838,8 @@
       function cardFigures(e) {
         const number = e.anchor && e.anchor.startsWith('§') ? `, ${escHtml(e.anchor)}` : '';
         return (e.figures || []).filter(f => safeUrl(f.licence_url)).map(f => {
-          const imgs = (f.images || []).filter(src => /^\/api\/figures\/\d+$/.test(src)).map(src =>
+          // The API returns /api/figures/N; drop the leading slash so it resolves under a path prefix.
+          const imgs = (f.images || []).filter(src => /^\/api\/figures\/\d+$/.test(src)).map(src => src.slice(1)).map(src =>
             `<a href="${src}" target="_blank" rel="noopener"><img src="${src}" alt="${escHtml(f.caption)}" loading="lazy"></a>`);
           const credit = `<span class="credit">From <a href="${safeUrl(e.link)}" target="_blank" rel="noopener">` +
             `${escHtml(e.document)}</a>${number}, licensed under ` +
