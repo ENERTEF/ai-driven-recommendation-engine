@@ -125,6 +125,22 @@ The app trusts `X-Forwarded-For` from any peer because its port is bound to
 loopback. Rate limits use that address for guests, so do not publish the app
 port on a public interface.
 
+### Serving under a path prefix
+
+The page requests its assets and the API with relative paths, so the app can
+also be served under a prefix such as `/chat/`. The proxy then strips the
+prefix before forwarding and redirects `/chat` to `/chat/`; without the
+trailing slash the browser resolves those paths against the site root. nginx
+example:
+
+```nginx
+location = /chat { return 301 /chat/; }
+location /chat/ {
+    proxy_pass http://127.0.0.1:8000/;  # the trailing slash strips /chat/
+    # ...the same headers and timeout as above
+}
+```
+
 ## What production mode changes
 
 | Setting | Effect |
