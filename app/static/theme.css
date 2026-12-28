@@ -1,0 +1,5 @@
+/*
+ * Deployment theme, loaded after the page's built-in styles. Empty by default.
+ * A deployment replaces this file (for example with a mounted ConfigMap) to restyle the page:
+ * override the variables in the page's :root block, and any rule, here.
+ */
