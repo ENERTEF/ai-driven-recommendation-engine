@@ -179,6 +179,24 @@ passages around it, and only if the figure has a licence.
   Requests` with a `Retry-After` header. Profile writes and submission
   creation have their own per-user hourly limits.
 
+### `POST /api/title`
+
+A short title for a conversation, for the page's conversation list. The page
+asks once per conversation, after its first answer, and keeps the first
+question as the title until a title arrives or when none does.
+
+```json
+{ "question": "I need anomaly detection for our DSO grid", "answer": "Here are two services that fit." }
+```
+
+`question` must contain a non-space character and at most 2,000 characters;
+`answer` (optional) at most 2,000. The response is `{"title": "..."}`, at most
+60 characters on one line, or `{"title": null}` when the LLM fails or replies
+with nothing usable. Access follows the LLM path of `/api/chat`: an anonymous
+caller with `ANONYMOUS_LLM=false` gets `null` without an LLM call. Requests
+count against the chat rate limit (`RATE_LIMIT_CHAT_PER_MINUTE`). Nothing is
+stored or logged but the event name of a failure.
+
 ### `GET /health`
 
 Liveness check.

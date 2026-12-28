@@ -766,7 +766,7 @@
        page HTML: opening one renders it through the same escaping code as a live answer. */
     const STORE = document.body.dataset.storageKey;
     const MAX_CONVERSATIONS = 20;
-    let conversations = [];  /* {id, title, updated, turns, focus}, newest first */
+    let conversations = [];  /* {id, title, titled, updated, turns, focus}, newest first */
     let currentId = null;  /* the open conversation; null while it is empty, which is never listed */
     let turns = [];  /* {cp, msg, sent, focus, data | error}: each question and what came back */
     const panel = document.getElementById('history-panel');
@@ -789,7 +789,7 @@
           conversations.push(conv);
           currentId = conv.id;
         }
-        Object.assign(conv, { title: kept[0].msg.slice(0, 80), turns: kept, focus: [...focus] });
+        Object.assign(conv, { title: conv.titled ? conv.title : kept[0].msg.slice(0, 80), turns: kept, focus: [...focus] });
         if (touch || !conv.updated) conv.updated = Date.now();
       }
       conversations.sort((a, b) => b.updated - a.updated);
@@ -822,6 +822,27 @@
       }).join('');
       historyEmpty.hidden = conversations.length > 0;
       historyClear.hidden = !conversations.length;
+    }
+
+    /* Ask the model once per conversation for a short title. Until it arrives, and if it fails,
+       the first question is the title. The reply may come after the user opened another conversation. */
+    async function nameConversation(id, question, answer) {
+      const conv = conversations.find(c => c.id === id);
+      if (!conv || conv.titled) return;
+      conv.titled = true;  /* asked: not again, even if it fails */
+      try {
+        const resp = await fetch('api/title', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: question.slice(0, 2000), answer: answer.slice(0, 2000) }),
+          credentials: 'same-origin',
+        });
+        const title = resp.ok ? (await resp.json()).title : null;
+        if (typeof title === 'string' && title.trim()) conv.title = title.trim().slice(0, 80);
+      } catch { /* keep the first question */ }
+      if (!conversations.includes(conv)) return;  /* deleted meanwhile */
+      write();
+      renderHistory();
     }
 
     /* The focus bar, and every Focus box on the page, show the current selection. */
@@ -963,6 +984,7 @@
     });
 
     async function ask(msg, sent) {
+      let named = null;  /* the first answer of a conversation: ask for its title once it is saved */
       last = { msg, sent, history: [...history], pendingNeed };
       chat.insertAdjacentHTML('beforeend',
         `<div class="msg-bot" id="pending"><div class="summary typing">Thinking</div></div>`);
@@ -985,12 +1007,14 @@
         document.getElementById('pending')?.remove();
         applyReply(msg, sent, data);
         Object.assign(turns.at(-1), { data, error: undefined });
+        if (turns.length === 1) named = data.reply;
       } catch (err) {
         document.getElementById('pending')?.remove();
         showError(err.message || String(err));
         Object.assign(turns.at(-1), { data: undefined, error: err.message || String(err) });
       } finally {
         save(true);
+        if (named !== null) nameConversation(currentId, msg, named);
         btn.disabled = newBtn.disabled = regenBtn.disabled = false;
         chat.scrollTop = chat.scrollHeight;
       }

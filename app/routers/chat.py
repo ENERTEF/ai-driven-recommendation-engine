@@ -2,6 +2,7 @@
 
 Endpoints:
     POST /api/chat   — receive a user message, return recommendations
+    POST /api/title  — a short title for a conversation, for the page's conversation list
 
 Access model:
     Anonymous users get the retrieved list only: hybrid search, no LLM call,
@@ -15,6 +16,7 @@ Access model:
 from __future__ import annotations
 
 import logging
+import re
 from typing import Annotated, Literal
 
 import sqlalchemy as sa
@@ -26,6 +28,7 @@ from app.agent import AgentError, run_agent
 from app.auth import AuthenticatedUser, get_current_user
 from app.config import settings
 from app.llm import LLMProvider, get_provider
+from app.llm.base import LLMMessage, parse_json_reply
 from app.profiling import extract_context, merge_extraction
 from app.ratelimit import rate_limit
 from app.reasoning import Evidence, Recommendation, RecommendationResult, UserContext, recommend
@@ -270,3 +273,64 @@ def chat(
         used_llm=result.used_llm,
         clarifying_question=result.clarifying_question,
     )
+
+
+# ---------------------------------------------------------------------------
+# POST /api/title: a name for the conversation list
+# ---------------------------------------------------------------------------
+
+
+class TitleRequest(BaseModel):
+    # The conversation's first question and the start of its first answer, as the page shows them.
+    question: str = Field(min_length=1, max_length=2000, pattern=r"\S")
+    answer: str = Field(default="", max_length=2000)
+
+
+class TitleResponse(BaseModel):
+    title: str | None  # None: the page keeps the first question as the title
+
+
+_TITLE_SYSTEM = (
+    "You name conversations for a list. Write a title of at most six words for a conversation that starts "
+    "with the question and answer below, in the language of the question. No quotes, no final full stop. "
+    'Reply with one JSON object: {"title": "..."}'
+)
+_TITLE_MAX_CHARS = 60
+_TITLE_EDGES = "\"'\u201c\u201d*#` .!?:;,"
+
+
+def _clean_title(text: str) -> str | None:
+    """One short line from the model's reply: the JSON title if there is one, else the reply's first line."""
+    try:
+        data = parse_json_reply(text)
+        if isinstance(data, dict) and isinstance(data.get("title"), str):
+            text = data["title"]
+    except ValueError:
+        pass  # not JSON: read the reply as plain text
+    lines = text.strip().splitlines()
+    title = re.sub(r"^title\s*:\s*", "", lines[0] if lines else "", flags=re.IGNORECASE).strip(_TITLE_EDGES)
+    if len(title) > _TITLE_MAX_CHARS:
+        cut = title[:_TITLE_MAX_CHARS]
+        title = (cut.rsplit(" ", 1)[0] if " " in cut else cut).rstrip(_TITLE_EDGES)
+    return title or None
+
+
+@router.post("/title", response_model=TitleResponse, dependencies=[Depends(rate_limit(ratelimit.CHAT))])
+def title(
+    body: TitleRequest,
+    provider: Annotated[LLMProvider, Depends(get_llm_provider)],
+    user: Annotated[AuthenticatedUser | None, Depends(get_current_user)],
+) -> TitleResponse:
+    """A title for the page's conversation list. Same access as LLM answers in /api/chat; nothing is stored."""
+    if user is None and not settings.anonymous_llm:
+        return TitleResponse(title=None)
+    messages = [
+        LLMMessage(role="system", content=_TITLE_SYSTEM),
+        LLMMessage(role="user", content=f"Question:\n{body.question}\n\nAnswer:\n{body.answer}"),
+    ]
+    try:
+        reply = provider.complete(messages, temperature=0.2, max_tokens=48)
+    except Exception as exc:  # any provider failure: the page keeps the first question
+        logger.warning("Title generation failed", extra={"event": "title_failed", "error": type(exc).__name__})
+        return TitleResponse(title=None)
+    return TitleResponse(title=_clean_title(reply.text))
