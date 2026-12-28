@@ -34,6 +34,19 @@ async def test_index_uses_relative_paths(client: AsyncClient) -> None:
     assert ".slice(1)" in html, "figure URLs from the API (/api/figures/N) must be made relative before use"
 
 
+async def test_index_loads_theme_after_own_styles(client: AsyncClient) -> None:
+    # A deployment restyles the page by replacing static/theme.css, so it must load after the built-in styles.
+    html = (await client.get("/")).text
+    assert 'href="static/theme.css"' in html
+    assert html.index("</style>") < html.index('href="static/theme.css"')
+
+
+async def test_theme_css_is_served(client: AsyncClient) -> None:
+    response = await client.get("/static/theme.css")
+    assert response.status_code == 200
+    assert "text/css" in response.headers["content-type"]
+
+
 async def test_footer_carries_cinea_disclaimer(client: AsyncClient) -> None:
     html = (await client.get("/")).text
     assert "European Climate, Infrastructure and Environment Executive Agency (CINEA)" in html

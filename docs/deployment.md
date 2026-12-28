@@ -141,6 +141,23 @@ location /chat/ {
 }
 ```
 
+## Theme
+
+The page loads `static/theme.css` after its built-in styles. The file in the
+image is empty, so the page keeps its default look. To restyle the page for a
+site, replace that file: with Docker Compose, bind-mount your own file over
+`/app/app/static/theme.css`; in Kubernetes, mount it from a ConfigMap at that
+path with `subPath`. The colours, font and logo are variables in the page's
+`:root` block, so a theme can usually override those and a few rules:
+
+```css
+:root {
+  --color-bg: #ffffff;
+  --color-text: #1d1d1d;
+  --color-accent: #c83bd0;
+}
+```
+
 To link the footer back to the site that hosts the chat, set `HOME_URL` to that site's address and `HOME_LABEL` to the link text (default `Home`). With `HOME_URL` empty, the footer has no link.
 
 ## What production mode changes
