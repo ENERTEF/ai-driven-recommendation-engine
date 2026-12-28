@@ -116,6 +116,110 @@
       gap: var(--space-md);
     }
 
+    /* ── CONVERSATION LIST: a side panel; on a phone it opens from the toolbar ─── */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+    }
+
+    #history-panel {
+      width: 260px;
+      flex-shrink: 0;
+      background: var(--color-bg);
+      border-right: 1px solid var(--color-border);
+      padding: var(--space-md);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    #history-panel h2 {
+      font-size: var(--font-size-sm);
+      font-weight: 600;
+      color: var(--color-text-muted);
+    }
+
+    #history-empty { font-size: var(--font-size-sm); color: var(--color-text-muted); }
+
+    #history-list { list-style: none; display: flex; flex-direction: column; gap: 2px; }
+
+    #history-list li { display: flex; border-radius: var(--radius-md); }
+
+    /* Grey that shows on light and dark pages alike */
+    #history-list li:hover, #history-list li:has([aria-current="true"]) { background: rgba(127, 127, 127, 0.14); }
+
+    .history-open {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+      background: none;
+      border: 0;
+      border-radius: var(--radius-md);
+      padding: var(--space-xs) var(--space-sm);
+      color: var(--color-text);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .history-open[aria-current="true"] { box-shadow: inset 3px 0 0 var(--color-accent); }
+
+    .history-title {
+      font-size: var(--font-size-sm);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-date { font-size: 0.7rem; color: var(--color-text-muted); }
+
+    .history-delete, #history-clear {
+      background: none;
+      border: 0;
+      color: var(--color-text-muted);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .history-delete { padding: 0 var(--space-sm); font-size: 1.1rem; }
+
+    .history-delete:hover, .history-delete:focus-visible, #history-clear:hover { color: var(--color-accent); }
+
+    #history-clear {
+      align-self: flex-start;
+      margin-top: auto;
+      font-size: var(--font-size-sm);
+      text-decoration: underline;
+    }
+
+    #history-toggle {
+      display: none;
+      background: var(--color-surface);
+      color: var(--color-text-muted);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: var(--space-xs) var(--space-md);
+      font-family: var(--font-family);
+      font-size: var(--font-size-sm);
+      cursor: pointer;
+    }
+
+    @media (max-width: 760px) {
+      #history-toggle { display: inline-block; }
+      #history-panel {
+        display: none;
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: min(85vw, 320px);
+        z-index: 10;
+        box-shadow: 0 0 24px rgba(0, 0, 0, 0.35);
+      }
+      #history-panel.open { display: flex; }
+    }
+
     /* ── CHAT TOOLBAR: what the chat is about, and starting over ──────────────── */
     .chat-toolbar {
       display: flex;
@@ -527,11 +631,21 @@
     </div>
   </header>
 
+  <div class="workspace">
+
+  <aside id="history-panel" aria-label="Conversations">
+    <h2>Conversations</h2>
+    <p id="history-empty">Your conversations appear here. They are saved in this browser only.</p>
+    <ul id="history-list"></ul>
+    <button type="button" id="history-clear" hidden>Delete all</button>
+  </aside>
+
   <main class="main-content">
 
     <div class="chat-toolbar">
+      <button type="button" id="history-toggle" aria-controls="history-panel" aria-expanded="false">Conversations</button>
       <div id="context-bar" aria-live="polite" hidden></div>
-      <button type="button" id="new-btn" title="Forget this conversation and start over">New conversation</button>
+      <button type="button" id="new-btn" title="Start a new conversation; this one stays in the list">New conversation</button>
     </div>
 
     <div id="chat" role="log" aria-label="Chat history" aria-live="polite"></div>
@@ -549,9 +663,11 @@
       </button>
     </form>
 
-    <p class="notice"><strong>Prototype.</strong> Answers are written by an AI model and can be wrong: check the service page and the cited source. Messages are processed by the project's language model and are not stored on the server; this browser keeps your conversation until you start a new one.</p>
+    <p class="notice"><strong>Prototype.</strong> Answers are written by an AI model and can be wrong: check the service page and the cited source. Messages are processed by the project's language model and are not stored on the server; this browser keeps your conversations until you delete them.</p>
 
   </main>
+
+  </div>
 
   <footer class="site-footer">
     <img class="eu-flag" src="static/eu-flag3.png" alt="Co-funded by the European Union">
@@ -645,19 +761,67 @@
     const MAX_FOCUS = 5;  /* the API accepts at most 5 */
     let focus = new Map();  /* service id -> title: the services the user selected */
 
-    /* The conversation is saved in this browser, under a key per signed-in user, so a reload or a
-       new sign-in brings it back. Saved are the questions and the server's answers as JSON, never
-       page HTML: restoring renders them through the same escaping code as a live answer. */
+    /* Conversations are saved in this browser, under a key per signed-in user, so a reload or a
+       new sign-in brings them back. Saved are the questions and the server's answers as JSON, never
+       page HTML: opening one renders it through the same escaping code as a live answer. */
     const STORE = document.body.dataset.storageKey;
+    const MAX_CONVERSATIONS = 20;
+    let conversations = [];  /* {id, title, updated, turns, focus}, newest first */
+    let currentId = null;  /* the open conversation; null while it is empty, which is never listed */
     let turns = [];  /* {cp, msg, sent, focus, data | error}: each question and what came back */
+    const panel = document.getElementById('history-panel');
+    const historyList = document.getElementById('history-list');
+    const historyEmpty = document.getElementById('history-empty');
+    const historyClear = document.getElementById('history-clear');
+    const historyToggle = document.getElementById('history-toggle');
 
-    function save() {
-      const state = { v: 1, turns: turns.filter(t => t.data || t.error), focus: [...focus] };
-      try { localStorage.setItem(STORE, JSON.stringify(state)); }
-      catch {
-        // shortcut: when storage is full (about 5 MB) the conversation stops being saved; drop old turns if that happens.
-        try { localStorage.removeItem(STORE); } catch { /* storage blocked: nothing is kept */ }
+    /* Put the open conversation into the list (or take it out once empty), then store the list.
+       touch: its content changed, so it moves to the top. */
+    function save(touch = false) {
+      const kept = turns.filter(t => t.data || t.error);
+      let conv = conversations.find(c => c.id === currentId);
+      if (!kept.length) {
+        conversations = conversations.filter(c => c !== conv);
+        currentId = null;
+      } else {
+        if (!conv) {
+          conv = { id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) };
+          conversations.push(conv);
+          currentId = conv.id;
+        }
+        Object.assign(conv, { title: kept[0].msg.slice(0, 80), turns: kept, focus: [...focus] });
+        if (touch || !conv.updated) conv.updated = Date.now();
       }
+      conversations.sort((a, b) => b.updated - a.updated);
+      conversations = conversations.slice(0, MAX_CONVERSATIONS);
+      write();
+      renderHistory();
+    }
+
+    /* Browsers allow about 5 MB per site: when it is full, drop the oldest conversations until the rest fit. */
+    function write() {
+      for (let keep = conversations.length; keep >= 0; keep--) {
+        try {
+          localStorage.setItem(STORE, JSON.stringify({ v: 2, current: currentId, conversations: conversations.slice(0, keep) }));
+          conversations = conversations.slice(0, keep);
+          return;
+        } catch { /* full, or storage blocked: try with fewer, and keep nothing in the end */ }
+      }
+    }
+
+    function renderHistory() {
+      const when = ms => new Date(ms).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+      historyList.innerHTML = conversations.map(c => {
+        const id = escHtml(c.id);
+        return `<li>
+          <button type="button" class="history-open" data-id="${id}"${c.id === currentId ? ' aria-current="true"' : ''}>
+            <span class="history-title">${escHtml(c.title)}</span><span class="history-date">${escHtml(when(c.updated))}</span>
+          </button>
+          <button type="button" class="history-delete" data-id="${id}" aria-label="Delete this conversation" title="Delete this conversation">&times;</button>
+        </li>`;
+      }).join('');
+      historyEmpty.hidden = conversations.length > 0;
+      historyClear.hidden = !conversations.length;
     }
 
     /* The focus bar, and every Focus box on the page, show the current selection. */
@@ -698,6 +862,7 @@
       last = null;
       checkpoints = [];
       turns = [];
+      currentId = null;
       focus = new Map();
       renderFocus();
       regenBtn.disabled = true;
@@ -706,9 +871,13 @@
       ctxBar.hidden = true;
     }
 
+    /* The open conversation is already in the list; an empty one is not added */
     newBtn.addEventListener('click', () => {
-      reset();
-      save();
+      if (turns.length) {
+        reset();
+        write();
+        renderHistory();
+      }
       input.focus();
     });
 
@@ -759,7 +928,7 @@
       renderFocus();
       last = null;
       regenBtn.disabled = true;
-      save();
+      save(true);
       input.value = cp.msg;
       input.focus();
     });
@@ -796,7 +965,7 @@
     async function ask(msg, sent) {
       last = { msg, sent, history: [...history], pendingNeed };
       chat.insertAdjacentHTML('beforeend',
-        `<div class="msg-bot" id="pending"><div class="summary typing">Searching the catalogue</div></div>`);
+        `<div class="msg-bot" id="pending"><div class="summary typing">Thinking</div></div>`);
       chat.scrollTop = chat.scrollHeight;
       btn.disabled = newBtn.disabled = regenBtn.disabled = true;
 
@@ -821,7 +990,7 @@
         showError(err.message || String(err));
         Object.assign(turns.at(-1), { data: undefined, error: err.message || String(err) });
       } finally {
-        save();
+        save(true);
         btn.disabled = newBtn.disabled = regenBtn.disabled = false;
         chat.scrollTop = chat.scrollHeight;
       }
@@ -841,27 +1010,84 @@
          </div>`);
     }
 
-    /* Rebuild the saved conversation by replaying each question and its answer as when it was asked */
-    function restore() {
-      let saved;
-      try { saved = JSON.parse(localStorage.getItem(STORE)); } catch { return; }
-      if (!saved || saved.v !== 1 || !Array.isArray(saved.turns)) return;
-      try {
-        for (const t of saved.turns) {
-          focus = new Map(t.focus);
-          const cp = addQuestion(t.msg);
-          last = { msg: t.msg, sent: t.sent, history: [...history], pendingNeed };
-          if (t.data) applyReply(t.msg, t.sent, t.data); else showError(t.error);
-          turns.push({ ...t, cp });
+    /* Open a saved conversation by replaying each question and its answer as when it was asked */
+    function openConversation(id) {
+      const conv = conversations.find(c => c.id === id);
+      reset();
+      if (conv) {
+        try {
+          for (const t of conv.turns) {
+            focus = new Map(t.focus);
+            const cp = addQuestion(t.msg);
+            last = { msg: t.msg, sent: t.sent, history: [...history], pendingNeed };
+            if (t.data) applyReply(t.msg, t.sent, t.data); else showError(t.error);
+            turns.push({ ...t, cp });
+          }
+          focus = new Map(conv.focus);
+          currentId = conv.id;
+        } catch {
+          reset();  /* saved by an older or broken page: drop it rather than show it half restored */
+          conversations = conversations.filter(c => c !== conv);
         }
-        focus = new Map(saved.focus);
-      } catch {
-        reset();  /* saved by an older or broken page: start empty rather than half restored */
       }
       renderFocus();
       regenBtn.disabled = !last;
       chat.scrollTop = chat.scrollHeight;
+      write();
+      renderHistory();
     }
+
+    function restore() {
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem(STORE)); } catch { /* unreadable: start empty */ }
+      if (saved?.v === 1 && Array.isArray(saved.turns) && saved.turns.length) {  /* the previous page kept one conversation */
+        saved = { v: 2, current: 'v1', conversations: [
+          { id: 'v1', title: String(saved.turns[0].msg).slice(0, 80), updated: Date.now(), turns: saved.turns, focus: saved.focus || [] }] };
+      }
+      if (saved?.v !== 2 || !Array.isArray(saved.conversations)) { renderHistory(); return; }
+      conversations = saved.conversations.filter(c =>
+        c && typeof c.id === 'string' && typeof c.title === 'string' && Number.isFinite(c.updated) && Array.isArray(c.turns) && c.turns.length);
+      if (saved.current) openConversation(saved.current); else renderHistory();
+    }
+
+    historyList.addEventListener('click', (e) => {
+      if (btn.disabled) return;  /* not while an answer is on its way */
+      const open = e.target.closest('.history-open');
+      const del = e.target.closest('.history-delete');
+      if (open) {
+        openConversation(open.dataset.id);
+        closePanel();
+        input.focus();
+      } else if (del && confirm('Delete this conversation?')) {
+        conversations = conversations.filter(c => c.id !== del.dataset.id);
+        if (del.dataset.id === currentId) reset();
+        write();
+        renderHistory();
+      }
+    });
+
+    historyClear.addEventListener('click', () => {
+      if (btn.disabled || !confirm('Delete all conversations saved in this browser?')) return;
+      conversations = [];
+      reset();
+      write();
+      renderHistory();
+    });
+
+    function closePanel() {
+      panel.classList.remove('open');
+      historyToggle.setAttribute('aria-expanded', 'false');
+    }
+
+    historyToggle.addEventListener('click', () => {
+      historyToggle.setAttribute('aria-expanded', String(panel.classList.toggle('open')));
+    });
+
+    /* On a phone the open panel covers the toggle: a tap beside it, or Escape, closes it */
+    document.addEventListener('click', (e) => {
+      if (panel.classList.contains('open') && !panel.contains(e.target) && !historyToggle.contains(e.target)) closePanel();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePanel(); });
 
     /* ── RENDER REPLY ── */
     function renderReply(data) {
