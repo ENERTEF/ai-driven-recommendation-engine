@@ -517,7 +517,7 @@
   <!-- Empty by default: a deployment replaces it to restyle the page (see docs/deployment.md). -->
   <link rel="stylesheet" href="static/theme.css">
 </head>
-<body>
+<body data-storage-key="{{ storage_key }}">
 
   <header class="site-header">
     <img class="logo" src="static/enertef-logo.png" alt="EnerTEF logo">
@@ -549,7 +549,7 @@
       </button>
     </form>
 
-    <p class="notice"><strong>Prototype.</strong> Answers are written by an AI model and can be wrong: check the service page and the cited source. Messages are processed by the project's language model and are not stored.</p>
+    <p class="notice"><strong>Prototype.</strong> Answers are written by an AI model and can be wrong: check the service page and the cited source. Messages are processed by the project's language model and are not stored on the server; this browser keeps your conversation until you start a new one.</p>
 
   </main>
 
@@ -632,10 +632,10 @@
     }
 
     /* The server keeps no conversation state. The page keeps the last few
-       turns in memory (never stored) and sends them with each message, so
-       follow-ups like "tell me more about the second one" work. After a
-       clarifying question the answer is also sent together with the need it
-       clarifies, for the pipeline mode, which ignores the history. */
+       turns and sends them with each message, so follow-ups like "tell me
+       more about the second one" work. After a clarifying question the answer
+       is also sent together with the need it clarifies, for the pipeline mode,
+       which ignores the history. */
     const MAX_TURNS = 6;      /* the API accepts at most 6 */
     const MAX_TURN_CHARS = 1900;  /* the API accepts at most 2000 per turn */
     let history = [];
@@ -644,6 +644,21 @@
     let checkpoints = [];  /* the state before each question, for going back to it */
     const MAX_FOCUS = 5;  /* the API accepts at most 5 */
     let focus = new Map();  /* service id -> title: the services the user selected */
+
+    /* The conversation is saved in this browser, under a key per signed-in user, so a reload or a
+       new sign-in brings it back. Saved are the questions and the server's answers as JSON, never
+       page HTML: restoring renders them through the same escaping code as a live answer. */
+    const STORE = document.body.dataset.storageKey;
+    let turns = [];  /* {cp, msg, sent, focus, data | error}: each question and what came back */
+
+    function save() {
+      const state = { v: 1, turns: turns.filter(t => t.data || t.error), focus: [...focus] };
+      try { localStorage.setItem(STORE, JSON.stringify(state)); }
+      catch {
+        // shortcut: when storage is full (about 5 MB) the conversation stops being saved; drop old turns if that happens.
+        try { localStorage.removeItem(STORE); } catch { /* storage blocked: nothing is kept */ }
+      }
+    }
 
     /* The focus bar, and every Focus box on the page, show the current selection. */
     function renderFocus(note = '') {
@@ -677,25 +692,28 @@
       return data.reply.slice(0, MAX_TURN_CHARS - lists.length) + lists;  /* a long reply is cut, not the lists */
     }
 
-    newBtn.addEventListener('click', () => {
+    function reset() {
       history = [];
       pendingNeed = null;
       last = null;
       checkpoints = [];
+      turns = [];
       focus = new Map();
       renderFocus();
       regenBtn.disabled = true;
       chat.innerHTML = '';
       ctxBar.innerHTML = '';
       ctxBar.hidden = true;
+    }
+
+    newBtn.addEventListener('click', () => {
+      reset();
+      save();
       input.focus();
     });
 
-    /* ── SUBMIT ── */
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const msg = input.value.trim();
-      if (!msg) return;
+    /* Show a question, with the state before it saved for going back to it; returns its checkpoint id */
+    function addQuestion(msg) {
       const id = checkpoints.push({
         msg, history: [...history], pendingNeed, ctxHtml: ctxBar.innerHTML, ctxHidden: ctxBar.hidden,
         focus: new Map(focus),
@@ -708,10 +726,20 @@
            </button>
            <span>${escHtml(msg)}</span>
          </div>`);
-      input.value = '';
+      return id;
+    }
+
+    /* ── SUBMIT ── */
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const msg = input.value.trim();
+      if (!msg) return;
       // The API takes at most 2,000 characters: shorten the earlier need, keep the answer whole.
       const room = 2000 - msg.length - 1;
-      ask(msg, pendingNeed && room > 0 ? `${pendingNeed.slice(0, room)}\n${msg}` : msg);
+      const sent = pendingNeed && room > 0 ? `${pendingNeed.slice(0, room)}\n${msg}` : msg;
+      turns.push({ cp: addQuestion(msg), msg, sent, focus: [...focus] });
+      input.value = '';
+      ask(msg, sent);
     });
 
     /* Go back: remove a question and everything after it, restore the conversation as it was
@@ -720,6 +748,7 @@
       const el = e.target.closest('.revert-btn')?.closest('.msg-user');
       if (!el || btn.disabled) return;  /* not while an answer is on its way */
       const cp = checkpoints[Number(el.dataset.checkpoint)];
+      turns = turns.filter(t => t.cp < Number(el.dataset.checkpoint));
       while (el.nextElementSibling) el.nextElementSibling.remove();
       el.remove();
       ({ history, pendingNeed } = cp);
@@ -730,6 +759,7 @@
       renderFocus();
       last = null;
       regenBtn.disabled = true;
+      save();
       input.value = cp.msg;
       input.focus();
     });
@@ -744,11 +774,13 @@
       else if (focus.size < MAX_FOCUS) focus.set(sid, box.dataset.title);
       else note = `At most ${MAX_FOCUS} services.`;
       renderFocus(note);
+      save();
     });
     focusBar.addEventListener('click', (e) => {
       if (e.target.id !== 'focus-clear') return;
       focus = new Map();
       renderFocus();
+      save();
     });
 
     /* Regenerate: drop the last reply (or error), restore the conversation as
@@ -781,21 +813,54 @@
           resp.status === 429 ? 'Too many requests. Please wait a minute and try again.'
           : resp.status >= 502 && resp.status <= 504 ? 'The answer took too long or the service is unavailable. Please try again.'
           : data.detail ? JSON.stringify(data.detail) : `HTTP ${resp.status}`);
-        pendingNeed = data.clarifying_question ? sent : null;
         document.getElementById('pending')?.remove();
-        renderReply(data);
-        remember('user', msg);
-        remember('assistant', assistantTurn(data));
+        applyReply(msg, sent, data);
+        Object.assign(turns.at(-1), { data, error: undefined });
       } catch (err) {
         document.getElementById('pending')?.remove();
-        chat.insertAdjacentHTML('beforeend',
-          `<div class="msg-bot">
-             <div class="summary error">${escHtml(err.message || String(err))}</div>
-           </div>`);
+        showError(err.message || String(err));
+        Object.assign(turns.at(-1), { data: undefined, error: err.message || String(err) });
       } finally {
+        save();
         btn.disabled = newBtn.disabled = regenBtn.disabled = false;
         chat.scrollTop = chat.scrollHeight;
       }
+    }
+
+    function applyReply(msg, sent, data) {
+      pendingNeed = data.clarifying_question ? sent : null;
+      renderReply(data);
+      remember('user', msg);
+      remember('assistant', assistantTurn(data));
+    }
+
+    function showError(text) {
+      chat.insertAdjacentHTML('beforeend',
+        `<div class="msg-bot">
+           <div class="summary error">${escHtml(text)}</div>
+         </div>`);
+    }
+
+    /* Rebuild the saved conversation by replaying each question and its answer as when it was asked */
+    function restore() {
+      let saved;
+      try { saved = JSON.parse(localStorage.getItem(STORE)); } catch { return; }
+      if (!saved || saved.v !== 1 || !Array.isArray(saved.turns)) return;
+      try {
+        for (const t of saved.turns) {
+          focus = new Map(t.focus);
+          const cp = addQuestion(t.msg);
+          last = { msg: t.msg, sent: t.sent, history: [...history], pendingNeed };
+          if (t.data) applyReply(t.msg, t.sent, t.data); else showError(t.error);
+          turns.push({ ...t, cp });
+        }
+        focus = new Map(saved.focus);
+      } catch {
+        reset();  /* saved by an older or broken page: start empty rather than half restored */
+      }
+      renderFocus();
+      regenBtn.disabled = !last;
+      chat.scrollTop = chat.scrollHeight;
     }
 
     /* ── RENDER REPLY ── */
@@ -922,6 +987,8 @@
            <div class="cards">${cards}</div>
          </div>`);
     }
+
+    restore();
   </script>
 
 </body>

@@ -1,11 +1,15 @@
+import hashlib
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from typing import Annotated
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from app.auth.base import AuthenticatedUser
+from app.auth.deps import get_current_user
 from app.config import settings
 from app.log_config import configure_logging
 from app.routers.chat import router as chat_router
@@ -45,7 +49,14 @@ async def health() -> dict[str, str]:
 
 
 @app.get("/", response_class=HTMLResponse, tags=["ui"])
-async def index(request: Request) -> HTMLResponse:
+async def index(
+    request: Request, user: Annotated[AuthenticatedUser | None, Depends(get_current_user)]
+) -> HTMLResponse:
+    # The page saves the conversation in the browser under this key, one per user, so a second person
+    # signing in on the same browser does not see it. Hashed to keep the user id out of browser storage.
+    owner = hashlib.sha256(user.sub.encode()).hexdigest()[:16] if user else "guest"
     return templates.TemplateResponse(
-        request, "index.html", {"home_url": settings.home_url, "home_label": settings.home_label}
+        request,
+        "index.html",
+        {"home_url": settings.home_url, "home_label": settings.home_label, "storage_key": f"enertef-chat:{owner}"},
     )
