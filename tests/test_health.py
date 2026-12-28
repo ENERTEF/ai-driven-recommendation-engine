@@ -63,3 +63,17 @@ async def test_footer_links_home_when_configured(client: AsyncClient, monkeypatc
     monkeypatch.setattr(settings, "home_label", "Example Node")
     html = (await client.get("/")).text
     assert '<a class="home-link" href="https://example.org/">Example Node</a>' in html
+
+
+async def test_new_conversation_button_is_part_of_the_chat(client: AsyncClient) -> None:
+    html = (await client.get("/")).text
+    main = html[html.index('<main class="main-content">') : html.index("</main>")]
+    assert 'id="new-btn"' in main
+    assert html.index('id="new-btn"') < html.index('id="chat"'), "the button sits above the chat log"
+
+
+async def test_prototype_notice_sits_below_the_message_box(client: AsyncClient) -> None:
+    html = (await client.get("/")).text
+    main = html[html.index('<main class="main-content">') : html.index("</main>")]
+    assert 'class="notice"' in main
+    assert html.index("</form>") < html.index('class="notice"')
