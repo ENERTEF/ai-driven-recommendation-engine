@@ -141,6 +141,8 @@ location /chat/ {
 }
 ```
 
+To link the footer back to the site that hosts the chat, set `HOME_URL` to that site's address and `HOME_LABEL` to the link text (default `Home`). With `HOME_URL` empty, the footer has no link.
+
 ## What production mode changes
 
 | Setting | Effect |

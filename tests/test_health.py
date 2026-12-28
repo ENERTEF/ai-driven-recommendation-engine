@@ -3,6 +3,7 @@ from collections.abc import AsyncIterator
 import pytest
 from httpx import ASGITransport, AsyncClient
 
+from app.config import settings
 from app.main import app
 
 
@@ -31,3 +32,21 @@ async def test_index_uses_relative_paths(client: AsyncClient) -> None:
     for absolute in ('src="/', 'href="/static', "url('/", "fetch('/"):
         assert absolute not in html, absolute
     assert ".slice(1)" in html, "figure URLs from the API (/api/figures/N) must be made relative before use"
+
+
+async def test_footer_carries_cinea_disclaimer(client: AsyncClient) -> None:
+    html = (await client.get("/")).text
+    assert "European Climate, Infrastructure and Environment Executive Agency (CINEA)" in html
+    assert "Neither the European Union nor CINEA can be held responsible for them." in html
+
+
+async def test_footer_has_no_home_link_by_default(client: AsyncClient) -> None:
+    html = (await client.get("/")).text
+    assert 'class="home-link"' not in html
+
+
+async def test_footer_links_home_when_configured(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "home_url", "https://example.org/")
+    monkeypatch.setattr(settings, "home_label", "Example Node")
+    html = (await client.get("/")).text
+    assert '<a class="home-link" href="https://example.org/">Example Node</a>' in html

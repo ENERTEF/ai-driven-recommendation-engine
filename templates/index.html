@@ -479,6 +479,8 @@
       line-height: 1.5;
     }
 
+    .site-footer a { color: var(--color-accent); }
+
     .eu-flag {
       /* Emblem with "Co-funded by the European Union" built in: tall enough to read */
       height: 32px;
@@ -536,9 +538,10 @@
 
   <footer class="site-footer">
     <img class="eu-flag" src="static/eu-flag3.png" alt="Co-funded by the European Union">
-    <p>Co-funded by the European Union under Grant Agreement No&nbsp;101172887.
-       Views and opinions expressed are those of the author(s) only and do not
-       necessarily reflect those of the European Union.</p>
+    <div>
+      <p>Co-funded by the European Union under Grant Agreement No&nbsp;101172887. Views and opinions expressed are however those of the author(s) only and do not necessarily reflect those of the European Union or the European Climate, Infrastructure and Environment Executive Agency (CINEA). Neither the European Union nor CINEA can be held responsible for them.</p>
+      {% if home_url %}<p><a class="home-link" href="{{ home_url }}">{{ home_label }}</a></p>{% endif %}
+    </div>
   </footer>
 
   <script>
