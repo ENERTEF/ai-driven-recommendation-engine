@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     # "text" for development, "json" (one object per line) for log aggregation.
     log_format: str = "text"
 
+    # Optional footer link back to the site that hosts the chat. Empty URL = no link.
+    home_url: str = ""
+    home_label: str = "Home"
+
     # Keycloak realm role that may approve/reject submissions. Empty string =
     # nobody can moderate (fail closed). Never defaults to "everyone".
     moderator_role: str = "enertef-moderator"

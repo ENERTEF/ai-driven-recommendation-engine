@@ -46,4 +46,6 @@ async def health() -> dict[str, str]:
 
 @app.get("/", response_class=HTMLResponse, tags=["ui"])
 async def index(request: Request) -> HTMLResponse:
-    return templates.TemplateResponse(request, "index.html")
+    return templates.TemplateResponse(
+        request, "index.html", {"home_url": settings.home_url, "home_label": settings.home_label}
+    )
