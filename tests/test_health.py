@@ -95,3 +95,18 @@ async def test_each_user_gets_own_storage_key_without_their_id(client: AsyncClie
     assert alice != bob
     assert alice.startswith("enertef-chat:")
     assert "alice" not in alice
+
+
+async def test_conversation_list_sits_beside_the_chat(client: AsyncClient) -> None:
+    html = (await client.get("/")).text
+    assert '<aside id="history-panel"' in html
+    assert html.index('id="history-panel"') < html.index('<main class="main-content">')
+    main = html[html.index('<main class="main-content">') : html.index("</main>")]
+    assert 'id="history-toggle"' in main, "on a phone the panel opens from the chat toolbar"
+
+
+async def test_waiting_placeholder_does_not_claim_a_search(client: AsyncClient) -> None:
+    # Shown for every message, including a greeting that searches nothing.
+    html = (await client.get("/")).text
+    assert "Searching the catalogue" not in html
+    assert '<div class="summary typing">Thinking</div>' in html
