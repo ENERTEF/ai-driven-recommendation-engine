@@ -102,7 +102,6 @@
       margin-top: 2px;
     }
 
-    .brand-text p.notice { font-size: 0.75rem; }
 
     /* ── MAIN LAYOUT ────────────────────────────────────────────────────────── */
     .main-content {
@@ -115,6 +114,26 @@
       display: flex;
       flex-direction: column;
       gap: var(--space-md);
+    }
+
+    /* ── CHAT TOOLBAR: what the chat is about, and starting over ──────────────── */
+    .chat-toolbar {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .chat-toolbar #new-btn {
+      margin-left: auto;
+      padding: var(--space-xs) var(--space-md);
+      font-size: var(--font-size-sm);
+    }
+
+    .notice {
+      font-size: 0.75rem;
+      color: var(--color-text-muted);
+      text-align: center;
+      margin-top: calc(-1 * var(--space-sm));  /* closer to the message box than the main gap */
     }
 
     /* ── CONTEXT BAR ────────────────────────────────────────────────────────── */
@@ -420,12 +439,6 @@
       padding: var(--space-sm);  /* square: icon only */
     }
 
-    /* In the header, away from Send: labelled, not an icon */
-    .site-header #new-btn {
-      margin-left: auto;
-      padding: var(--space-sm) var(--space-md);
-      font-size: var(--font-size-sm);
-    }
 
     /* Go back to before a message: on each of the user's messages */
     .msg-user { align-items: center; gap: var(--space-sm); }
@@ -494,7 +507,6 @@
     /* ── RESPONSIVE ─────────────────────────────────────────────────────────── */
     @media (max-width: 540px) {
       .site-header { padding: var(--space-sm) var(--space-md); flex-wrap: wrap; }
-      .brand-text { flex: 1 1 12rem; }  /* the button wraps below rather than off-screen */
       .main-content { padding: var(--space-md) var(--space-sm); }
       form#chat-form { flex-wrap: wrap; }
       input[type="text"] { flex-basis: 100%; }
@@ -512,14 +524,15 @@
     <div class="brand-text">
       <h1>EnerTEF AI-driven Recommendation Engine</h1>
       <p>Find the EnerTEF AI services that fit your needs</p>
-      <p class="notice"><strong>Prototype.</strong> Answers are written by an AI model and can be wrong: check the service page and the cited source. Messages are processed by the project's language model and are not stored.</p>
     </div>
-    <button type="button" id="new-btn" title="Forget this conversation and start over">New conversation</button>
   </header>
 
   <main class="main-content">
 
-    <div id="context-bar" aria-live="polite" hidden></div>
+    <div class="chat-toolbar">
+      <div id="context-bar" aria-live="polite" hidden></div>
+      <button type="button" id="new-btn" title="Forget this conversation and start over">New conversation</button>
+    </div>
 
     <div id="chat" role="log" aria-label="Chat history" aria-live="polite"></div>
 
@@ -535,6 +548,8 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8.3"/><path d="M3 3v5.3h5.3"/></svg>
       </button>
     </form>
+
+    <p class="notice"><strong>Prototype.</strong> Answers are written by an AI model and can be wrong: check the service page and the cited source. Messages are processed by the project's language model and are not stored.</p>
 
   </main>
 
