@@ -114,6 +114,9 @@ with its caption as written.
   from the linked repository at a pinned commit, document links from the
   manifest (`sources.csv`), never from a model.
 - **Privacy:** guests are stateless; only signed-in users have a profile
-  ([auth.md](auth.md)).
+  ([auth.md](auth.md)). The page saves the open conversation in the
+  browser's local storage, under a key per signed-in user (a hash of the
+  user id) or one shared guest key, so a reload brings it back; the server
+  keeps none of it. New conversation clears it.
 - **Swappable LLM:** reasoning code calls the provider abstraction, never a
   vendor SDK ([llm-provider.md](llm-provider.md)).

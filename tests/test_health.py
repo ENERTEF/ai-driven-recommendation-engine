@@ -1,3 +1,4 @@
+import re
 from collections.abc import AsyncIterator
 
 import pytest
@@ -77,3 +78,20 @@ async def test_prototype_notice_sits_below_the_message_box(client: AsyncClient) 
     main = html[html.index('<main class="main-content">') : html.index("</main>")]
     assert 'class="notice"' in main
     assert html.index("</form>") < html.index('class="notice"')
+
+
+def _storage_key(html: str) -> str:
+    return re.search(r'data-storage-key="([^"]+)"', html).group(1)
+
+
+async def test_guests_share_one_storage_key(client: AsyncClient) -> None:
+    assert _storage_key((await client.get("/")).text) == "enertef-chat:guest"
+
+
+async def test_each_user_gets_own_storage_key_without_their_id(client: AsyncClient) -> None:
+    # The conversation is saved in the browser under this key: a second person on the same browser must not see it.
+    alice = _storage_key((await client.get("/", headers={"X-Debug-Sub": "alice"})).text)
+    bob = _storage_key((await client.get("/", headers={"X-Debug-Sub": "bob"})).text)
+    assert alice != bob
+    assert alice.startswith("enertef-chat:")
+    assert "alice" not in alice
